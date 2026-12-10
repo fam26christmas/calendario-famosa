@@ -883,6 +883,10 @@ body.fr { background: #1f1842; }
 .visor-caja p { margin: 0; }
 .visor-imgs { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; width: 100%; max-height: 72vh; overflow: auto; }
 .visor-imgs img { width: 100%; max-height: none; }
+.rk-solo { display: grid; gap: 12px; }
+.rk-ya { margin: 0; font-weight: 700; color: #4b3d86; }
+.rk-solo-btns { display: flex; flex-wrap: wrap; gap: 10px; }
+.tdm-arriba { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
 /* ===== Día 2 · test «Tu carné oficial de duende» (solo afecta a .td dentro del pop-up) ===== */
 .p-juego { display: block; }
 .td { display: grid; gap: 12px; align-content: start; }
@@ -2122,7 +2126,9 @@ window.DUENDES={'d1.webp':'data:image/webp;base64,UklGRhx7AABXRUJQVlA4WAoAAAAQAA
   window.RankingFamosa = {
     remoto,
     nombre: { get: () => ls.get("famosa-nombre", ls.get("famosa-atrapa-nombre", "")), set: n => ls.set("famosa-nombre", n) },
+    jugado: { get: j => !!ls.get("famosa-jugado-" + j, false), set: j => ls.set("famosa-jugado-" + j, true) },
     async enviar(juego, datos) {
+      if (datos && datos.nombre) this.jugado.set(juego);
       const copia = local(juego, datos);   /* siempre queda una copia en este dispositivo */
       if (!remoto()) return copia;
       try { const r = await espera(fetch(window.RANKING_URL, { method: "POST", body: JSON.stringify({ juego, ...datos }), headers: { "Content-Type": "text/plain;charset=utf-8" } }), 12000); return await r.json(); }
@@ -2166,6 +2172,28 @@ window.DUENDES={'d1.webp':'data:image/webp;base64,UklGRhx7AABXRUJQVlA4WAoAAAAQAA
     },
     mmss: s => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`,
     puesto(lista, yo) { return lista.findIndex(x => x.nombre.toLowerCase() === String(yo).toLowerCase()); }
+  };
+
+  /* vista «solo ranking» al volver a abrir una puerta en la que ya se ha jugado */
+  const mmss = s => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+  const CFG = {
+    atrapa: ["Ranking Famosa · Competición", [x => Number(x.puntos) || 0]],
+    fallos: ["Ranking · Juguetes erróneos", [x => mmss(Number(x.tiempo) || 0), x => (Number(x.fallos) || 0) + " fallos", x => Number(x.puntos) || 0]],
+    baul: ["Ranking · Baúl de los recuerdos", [x => mmss(Number(x.tiempo) || 0), x => (7 - (Number(x.fallos) || 0)) + " aciertos", x => Number(x.puntos) || 0]],
+    crucigrama: ["Ranking · Crucigrama", [x => mmss(Number(x.tiempo) || 0), x => (Number(x.pistas) || 0) + " pistas", x => Number(x.puntos) || 0]]
+  };
+  window.RankingFamosa.soloRanking = function (cont, juego, api, jugar) {
+    const R = window.RankingFamosa, c = CFG[juego];
+    if (!c || !R.jugado.get(juego)) return false;
+    cont.innerHTML = `<div class="rk-solo"><p class="rk-ya">¡Ya has jugado! Este es el ranking en directo:</p><div class="rk-caja"><p class="rk-vacio">Cargando ranking…</p></div>
+      <div class="rk-solo-btns"><button type="button" class="p-btn p-principal" data-rk-act>↻ Actualizar ranking</button><button type="button" class="p-btn p-volver" data-rk-jugar>Volver a jugar</button></div></div>`;
+    const caja = cont.querySelector(".rk-caja");
+    const carga = () => R.leer(juego).then(r => { caja.innerHTML = R.tabla(r.ranking || [], R.nombre.get(), c[0], c[1]) + (r.local ? '<p class="rk-nota">Ranking de este dispositivo.</p>' : ""); api.encajar(); });
+    carga();
+    cont.querySelector("[data-rk-act]").onclick = carga;
+    cont.querySelector("[data-rk-jugar]").onclick = jugar;
+    api.encajar();
+    return true;
   };
 })();
 </script><script>/* Motor común: fechas (Europe/Madrid), bloqueo, apertura, ventana sorpresa. Cada propuesta solo pinta su escena. */
@@ -2388,7 +2416,12 @@ window.DUENDES={'d1.webp':'data:image/webp;base64,UklGRhx7AABXRUJQVlA4WAoAAAAQAA
       se.querySelector(".sobre").addEventListener("click", abrir);
       setTimeout(abrir, reducir ? 0 : 1300);
     }
-    const pj = v.querySelector(".p-juego"); if (pj && window.JUEGOS && window.JUEGOS[pj.dataset.juego]) window.JUEGOS[pj.dataset.juego](pj, { encajar, svgReto: SVG.reto, svgJuego: SVG.minijuego, confeti: () => confeti(innerWidth / 2, innerHeight / 2) });
+    const pj = v.querySelector(".p-juego"); if (pj && window.JUEGOS && window.JUEGOS[pj.dataset.juego]) {
+      const apiJ = { encajar, svgReto: SVG.reto, svgJuego: SVG.minijuego, confeti: () => confeti(innerWidth / 2, innerHeight / 2) };
+      const jugar = () => { pj.innerHTML = ""; window.JUEGOS[pj.dataset.juego](pj, apiJ); encajar(); };
+      const RF = window.RankingFamosa;
+      if (!(RF && RF.soloRanking && RF.soloRanking(pj, pj.dataset.juego, apiJ, jugar))) jugar();
+    }
     encajar(); v.querySelectorAll('img').forEach(i => i.complete || i.addEventListener('load', encajar)); setTimeout(encajar, 400); setTimeout(encajar, 1200); if (document.fonts) document.fonts.ready.then(encajar);
   }
   /* en ordenador, si la ventana no cabe en el alto de la pantalla, se escala entera (nada queda oculto) */
@@ -2681,17 +2714,18 @@ window.DUENDES={'d1.webp':'data:image/webp;base64,UklGRhx7AABXRUJQVlA4WAoAAAAQAA
 
     function maquina() {
       const codigos = resp.map((r, i) => PREGUNTAS[i][1][r][1]);
-      perfil = PERFILES[calcularResultado(codigos).ganador];
+      const gan = calcularResultado(codigos).ganador; perfil = PERFILES[gan];
+      try { localStorage.setItem("famosa-duende-perfil", JSON.stringify(gan)); } catch (e) {}
       pinta(`<div class="td td-maq" role="status"><div class="td-engr"><i></i><i></i><i></i></div>
         <h2 id="vTitulo">La máquina está fabricando tu carné…</h2><div class="td-barra"><i class="td-carga"></i></div></div>`);
-      setTimeout(final, reducir ? 200 : 2200);
+      setTimeout(() => final(false), reducir ? 200 : 2200);
     }
 
-    async function final() {
+    async function final(directoMuro) {
       escena.classList.add("td-final");
       const p = perfil, RF = window.RankingFamosa;
       if (!nombre && RF) nombre = RF.nombre.get() || "";
-      let guardado = false;
+      let guardado = !!(RF && RF.jugado && RF.jugado.get("duende"));
 
       function vistaCarne() {
         pinta(`<div class="td tdf" style="--td:${p.color}">
@@ -2747,7 +2781,7 @@ window.DUENDES={'d1.webp':'data:image/webp;base64,UklGRhx7AABXRUJQVlA4WAoAAAAQAA
         const tipos = Object.values(PERFILES);
         let datos = [], yo = guardado ? nombre : "", local = false, sel = p.clave, busca = "";
         pinta(`<div class="td tdm" style="--td:${p.color}">
-          <button class="tdm-volver" type="button" id="tdVolver">‹ Volver a mi carné</button>
+          <div class="tdm-arriba"><button class="tdm-volver" type="button" id="tdVolver">‹ Volver a mi carné</button><button class="tdm-volver tdm-repetir" type="button" id="tdRepetir">↻ Repetir el test</button></div>
           <h2 id="vTitulo">Así es nuestro taller de duendes</h2>
           <div class="tdm-tipos" role="tablist" aria-label="Tipos de duende">${tipos.map(t => `<button type="button" role="tab" class="tdm-tipo${t.clave === p.clave ? " tuyo" : ""}" data-t="${t.clave}" style="--c:${t.color};--cl:${t.claro}">
             <img src="${ruta(t.retrato.replace(".webp", "-mini.webp"))}" alt="" width="96" height="96"><b>${esc(t.nombre.replace("Duende ", ""))}</b><span class="n" data-n="${t.clave}">–</span>${t.clave === p.clave ? '<em>Tu equipo</em>' : ""}</button>`).join("")}</div>
@@ -2784,6 +2818,7 @@ window.DUENDES={'d1.webp':'data:image/webp;base64,UklGRhx7AABXRUJQVlA4WAoAAAAQAA
         const marcaGuardado = () => { btn.disabled = true; btn.classList.add("ok"); btn.textContent = `✓ ¡${nombre} ya está en el taller!`; inp.hidden = true; raiz.querySelector(".tdm-unirse").classList.add("hecho"); const av = raiz.querySelector(".tdm-aviso"); if (av) av.hidden = true; };
         if (guardado) marcaGuardado();
         raiz.querySelector("#tdVolver").onclick = vistaCarne;
+        raiz.querySelector("#tdRepetir").onclick = () => { resp = new Array(10).fill(null); paso = -1; inicio(); };
         pintaLista();
         if (RF) RF.leer("duende").then(r => { datos = r.ranking || []; local = !!r.local; pintaLista(); });
         btn.onclick = async () => {
@@ -2799,9 +2834,11 @@ window.DUENDES={'d1.webp':'data:image/webp;base64,UklGRhx7AABXRUJQVlA4WAoAAAAQAA
         api.encajar();
       }
 
-      vistaCarne();
+      if (directoMuro) vistaMuro(); else vistaCarne();
     }
-    inicio();
+    /* si ya hizo el test en este dispositivo, se abre directamente el taller con los carnés de todos */
+    let previo = null; try { previo = JSON.parse(localStorage.getItem("famosa-duende-perfil")); } catch (e) {}
+    if (previo && PERFILES[previo]) { perfil = PERFILES[previo]; final(true); } else inicio();
   }
 
   window.JUEGOS = window.JUEGOS || {};
