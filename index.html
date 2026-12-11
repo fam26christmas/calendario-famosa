@@ -3016,9 +3016,7 @@ window.DUENDES={'d1.webp':'data:image/webp;base64,UklGRhx7AABXRUJQVlA4WAoAAAAQAA
         <h2 id="vTitulo">¡Has salvado la producción navideña!</h2>
         <p class="jf-res"><b>${RONDAS.length * 3} de ${RONDAS.length * 3}</b> piezas reparadas</p>
         <div class="rk-datos"><span><small>Tiempo</small><b>${mmss(seg)}</b></span><span><small>Fallos</small><b>${fallosTot}</b></span><span><small>Pistas</small><b>${pistas}</b></span><span class="tot"><small>Puntos</small><b>${puntos}</b></span></div>
-<div id="jfRanking"></div>
-        <div class="p-botones"><button class="p-btn p-volver" type="button" id="jfOtra">Volver a jugar</button></div></div>`);
-      raiz.querySelector("#jfOtra").onclick = () => { ronda = 0; total = 0; fallosTot = 0; pistas = 0; t0 = performance.now(); jugar(); };
+<div id="jfRanking"></div></div>`);
       if (api.confeti) api.confeti();
       if (R) R.bloque(raiz.querySelector("#jfRanking"), api, "fallos", { puntos, tiempo: seg, fallos: fallosTot, pistas }, "Ranking · Juguetes erróneos",
         [x => mmss(Number(x.tiempo) || 0), x => (Number(x.fallos) || 0) + " fallos", x => Number(x.puntos) || 0]);
