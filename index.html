@@ -2129,7 +2129,7 @@ window.DUENDES={'d1.webp':'data:image/webp;base64,UklGRhx7AABXRUJQVlA4WAoAAAAQAA
     nombre: { get: () => ls.get("famosa-nombre", ls.get("famosa-atrapa-nombre", "")), set: n => ls.set("famosa-nombre", n) },
     jugado: { get: j => !!ls.get("famosa-jugado-" + j, false), set: j => ls.set("famosa-jugado-" + j, true) },
     async enviar(juego, datos) {
-      if (datos && datos.nombre) this.jugado.set(juego);
+      if (datos && datos.nombre) { this.jugado.set(juego); ls.set("famosa-pend-" + juego, null); }
       const copia = local(juego, datos);   /* siempre queda una copia en este dispositivo */
       if (!remoto()) return copia;
       try { const r = await espera(fetch(window.RANKING_URL, { method: "POST", body: JSON.stringify({ juego, ...datos }), headers: { "Content-Type": "text/plain;charset=utf-8" } }), 12000); return await r.json(); }
@@ -2158,6 +2158,7 @@ window.DUENDES={'d1.webp':'data:image/webp;base64,UklGRhx7AABXRUJQVlA4WAoAAAAQAA
     /* bloque completo: campo de nombre + botón + tabla. datos = {puntos, tiempo, fallos, pistas} */
     bloque(cont, api, juego, datos, titulo, cols) {
       const esc = this.esc, R = this;
+      R.jugado.set(juego); ls.set("famosa-pend-" + juego, datos);   /* la partida cuenta al terminarla, aunque no se guarde */
       cont.innerHTML = `<div class="rk-form"><input maxlength="24" placeholder="Tu apodo" aria-label="Tu apodo" value="${esc(R.nombre.get())}"><button class="p-btn p-principal" type="button">Entrar en el ranking</button></div>
         <p class="rk-aviso"><span class="ast">*</span> Usa un APODO, NO introduzcas Nombre y Apellidos</p><div class="rk-caja"></div>`;
       const inp = cont.querySelector("input"), btn = cont.querySelector("button"), caja = cont.querySelector(".rk-caja");
@@ -2186,6 +2187,12 @@ window.DUENDES={'d1.webp':'data:image/webp;base64,UklGRhx7AABXRUJQVlA4WAoAAAAQAA
   window.RankingFamosa.soloRanking = function (cont, juego, api, jugar) {
     const R = window.RankingFamosa, c = CFG[juego];
     if (!c || !R.jugado.get(juego)) return false;
+    const pend = ls.get("famosa-pend-" + juego, null);
+    if (pend) {
+      cont.innerHTML = `<div class="rk-solo"><p class="rk-ya">¡Ya has jugado! Aún no has guardado tu puntuación: entra en el ranking con tu apodo.</p><div class="rk-zona"></div></div>`;
+      R.bloque(cont.querySelector(".rk-zona"), api, juego, pend, c[0], c[1]);
+      return true;
+    }
     cont.innerHTML = `<div class="rk-solo"><p class="rk-ya">¡Ya has jugado! Este es el ranking en directo:</p><div class="rk-caja"><p class="rk-vacio">Cargando ranking…</p></div>
       <div class="rk-solo-btns"><button type="button" class="p-btn p-principal" data-rk-act>↻ Actualizar ranking</button>${juego === "atrapa" ? `<button type="button" class="p-btn p-volver" data-rk-ent>🎯 Seguir jugando (entrenamiento)</button>` : ""}</div></div>`;
     const caja = cont.querySelector(".rk-caja");
