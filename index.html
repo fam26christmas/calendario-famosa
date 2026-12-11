@@ -2153,7 +2153,7 @@ window.DUENDES={'d1.webp':'data:image/webp;base64,UklGRhx7AABXRUJQVlA4WAoAAAAQAA
         frase = i === 0 ? `🏅 <b>¡Vas en el puesto 1º!</b>${detras ? ` Por delante de ${esc(detras.nombre)}.` : ""}`
           : `Estás en el puesto <b>${i + 1}º</b> de ${lista.length}, por detrás de <b>${esc(delante.nombre)}</b>${detras ? ` y por delante de <b>${esc(detras.nombre)}</b>` : ""}.`;
       }
-      return `<p class="rk-tit">${esc(titulo)}</p>${frase ? `<p class="rk-frase">${frase}</p>` : ""}<div class="rk" style="--cols:${cols.length}">${filas || '<p class="rk-vacio">Todavía no ha jugado nadie. ¡Sé el primero!</p>'}</div>`;
+      return `<p class="rk-tit">${esc(titulo)}</p>${frase ? `<p class="rk-frase">${frase}</p>` : ""}<div class="rk" style="--cols:${cols.length}">${filas || ''}</div>`;
     },
     /* bloque completo: campo de nombre + botón + tabla. datos = {puntos, tiempo, fallos, pistas} */
     bloque(cont, api, juego, datos, titulo, cols) {
